@@ -42,8 +42,9 @@ header h1 span{display:block;font-size:14px;font-weight:700;letter-spacing:0;col
 .tg button{border:0;background:none;padding:8px 12px;font-family:inherit;font-weight:900;font-size:15px;cursor:pointer}
 .tg button+button{border-left:2.5px solid #1A1A1A}
 .tg .yes.on{background:#3DDC84}.tg .maybe.on{background:#FFD84D}.tg .no.on{background:#FF7A59}
-.modal-bg{position:fixed;inset:0;background:#1A1A1A88;display:flex;align-items:flex-end;justify-content:center;z-index:10}
-.modal{background:#FFF6E9;width:100%;max-width:480px;border:2.5px solid #1A1A1A;border-bottom:0;border-radius:24px 24px 0 0;padding:22px 20px calc(30px + env(safe-area-inset-bottom));max-height:92vh;max-height:92dvh;overflow-y:auto;overscroll-behavior:contain}
+.modal-bg{position:fixed;inset:0;background:#FFF6E9;display:block;overflow-y:auto;-webkit-overflow-scrolling:touch;z-index:10}
+.modal{background:#FFF6E9;width:100%;max-width:480px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom))}
+.modal h2{font-size:28px;letter-spacing:-.5px}
 .modal h2{margin:0 0 14px;font-weight:900}.modal label{display:block;font-size:13px;font-weight:700;margin-bottom:12px}
 .modal input,.modal textarea{display:block;width:100%;min-width:0;max-width:100%;margin-top:4px;border:2.5px solid #1A1A1A;border-radius:12px;padding:11px;font-family:inherit;font-size:16px;line-height:1.3;background:#fff;color:#1A1A1A;-webkit-appearance:none;appearance:none}
 .modal input[type=date],.modal input[type=time]{height:48px}
@@ -84,6 +85,14 @@ header h1 span{display:block;font-size:14px;font-weight:700;letter-spacing:0;col
 .meline b{color:#1A1A1A}
 .st{margin-left:auto;font-size:12px;font-weight:800;border:2px solid #1A1A1A;border-radius:20px;padding:3px 9px;background:#fff;display:flex;align-items:center;gap:5px}
 .st::before{content:"";width:8px;height:8px;border-radius:50%;background:#B9A88F}
+.logbtn{border:2px solid #1A1A1A;background:#fff;border-radius:20px;padding:3px 9px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer;margin-left:auto}
+.logbtn+.st{margin-left:0}
+.lg-top{display:flex;align-items:center;gap:10px;margin-bottom:14px}.lg-top h2{flex:1;margin:0}
+.lg-x{border:2.5px solid #1A1A1A;background:#fff;border-radius:12px;width:40px;height:40px;font-size:18px;font-weight:900;cursor:pointer;box-shadow:3px 3px 0 #1A1A1A}
+.lg-day{font-size:13px;font-weight:900;color:#7A6A55;margin:16px 2px 6px}
+.lg{display:flex;gap:10px;align-items:flex-start;background:#fff;border:2px solid #1A1A1A;border-radius:14px;padding:10px 12px;margin-bottom:6px}
+.lg p{margin:0;font-size:14px;line-height:1.35;flex:1}.lg small{display:block;color:#7A6A55;font-weight:700;font-size:12px;margin-top:2px}
+.lg .ic{font-size:16px}.lg-empty{text-align:center;color:#B9A88F;font-weight:700;padding:40px 0}
 .st.online::before{background:#3DDC84}.st.offline::before{background:#FFD84D}.st.error{background:#FFD3CC}.st.error::before{background:#E8645A}
 .onb{position:fixed;inset:0;background:#FFF6E9;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px}
 .onb .box{width:100%;max-width:400px}
@@ -275,10 +284,11 @@ function monthView(evs) {
 
 function render() {
   const me = Me.get();
-  meline.innerHTML = `${avatar(me, 26)}<span>Hi <b>${esc(me)}</b> 👋</span><span class="st ${SYNC.state}" title="${esc(SYNC.msg)}">${SYNC.label}</span>`;
+  meline.innerHTML = `${avatar(me, 26)}<span>Hi <b>${esc(me)}</b> 👋</span><button class="logbtn" id="logbtn">📜 Verlauf</button><span class="st ${SYNC.state}" title="${esc(SYNC.msg)}">${SYNC.label}</span>`;
   seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === mode));
   const evs = Store.sorted();
   ({ day: dayView, week: weekView, month: monthView })[mode](evs);
+  document.getElementById('logbtn').onclick = openLog;
   view.querySelectorAll('.tg button').forEach(b => b.onclick = () => { Store.vote(b.dataset.id, me, b.dataset.v); render(); });
   view.querySelectorAll('.ed').forEach(b => b.onclick = () => openForm(Store.get(b.dataset.id), render));
 }
@@ -296,6 +306,7 @@ add.onclick = () => newAt(iso(mode === 'month' && iso(focus) < iso(new Date()) ?
 // Wischen nach links/rechts zum Blättern (Handy)
 let sx = null; document.addEventListener('touchstart', e => { if (e.target.closest('.onb')) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
 let sy = null; document.addEventListener('touchend', e => { if (sx === null || document.querySelector('.modal-bg')) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) step(dx < 0 ? 1 : -1); sx = null; });
+const LogStore = {};
 // ---------- Live-Sync (Firestore) ----------
 const SYNC = { state: 'local', label: 'Nur lokal', msg: 'Keine Firebase-Konfiguration: Daten bleiben auf diesem Gerät.' };
 function setSync(state, msg) {
@@ -320,6 +331,61 @@ if (FIREBASE_CONFIG.apiKey && window.FirebaseSync) {
     remote.vote(id, who, nv).catch(fail);
   };
   SYNC.state = 'connecting'; SYNC.label = 'Verbinde…';
+  LogStore.add = e => remote.log(e).catch(err => console.warn('[Verlauf] nicht gespeichert:', err.code || err.message));
+  LogStore.watch = cb => remote.watchLog(cb, err => { console.warn('[Verlauf]', err.code || err.message); cb(null); });
+}
+
+// ---------- Verlauf (Logs) ----------
+// Wer hat wann was erstellt, geändert, gelöscht oder zu-/abgesagt.
+if (!LogStore.add) {   // lokaler Modus: Verlauf im Browser
+  const LK = 'skal_log';
+  const all = () => JSON.parse(localStorage.getItem(LK) || '[]');
+  let sub = null;
+  LogStore.add = e => { const l = all(); l.unshift({ ...e, id: uid(), ts: Date.now() }); localStorage.setItem(LK, JSON.stringify(l.slice(0, 200))); sub && sub(all()); };
+  LogStore.watch = cb => { sub = cb; cb(all()); return () => { sub = null; }; };
+}
+const FIELDS = { title: 'Titel', date: 'Datum', time: 'Uhrzeit', place: 'Ort', note: 'Notiz' };
+function logEvent(action, ev, detail) {
+  LogStore.add({ who: Me.get(), action, eventId: ev.id, title: ev.title || '', date: ev.date || '', detail: detail || '' });
+}
+{
+  const up = Store.upsert.bind(Store), rm = Store.remove.bind(Store), vt = Store.vote.bind(Store);
+  Store.upsert = ev => {
+    const old = Store.get(ev.id); up(ev);
+    if (!old) return logEvent('create', ev);
+    const ch = Object.keys(FIELDS).filter(k => (old[k] || '') !== (ev[k] || '')).map(k => FIELDS[k]);
+    if (ch.length) logEvent('edit', ev, ch.join(', '));
+  };
+  Store.remove = id => { const old = Store.get(id); rm(id); if (old) logEvent('delete', old); };
+  Store.vote = (id, who, v) => { const old = Store.get(id); if (!old) return; const nv = old.votes[who] === v ? 'none' : v; vt(id, who, v); logEvent('vote', old, nv); };
+}
+const VOTE_TXT = { yes: 'ist dabei bei', maybe: 'ist vielleicht dabei bei', no: 'hat abgesagt für', none: 'hat die Antwort zurückgezogen für' };
+const VOTE_IC = { yes: '👍', maybe: '🤔', no: '👎', none: '↩️' };
+function logLine(l) {
+  const t = `„${esc(l.title)}“`, d = l.date ? ` (${relDay(l.date)})` : '';
+  const txt = l.action === 'create' ? `hat ${t}${d} eingetragen`
+    : l.action === 'edit' ? `hat ${t} geändert: ${esc(l.detail)}`
+    : l.action === 'delete' ? `hat ${t}${d} gelöscht`
+    : `${VOTE_TXT[l.detail] || 'hat abgestimmt bei'} ${t}`;
+  const ic = { create: '✨', edit: '✏️', delete: '🗑️' }[l.action] || VOTE_IC[l.detail] || '•';
+  const tm = new Date(l.ts);
+  return `<div class="lg"><span class="ic">${ic}</span>${avatar(l.who, 28)}<p><b>${esc(l.who)}</b> ${txt}<small>${pad(tm.getHours())}:${pad(tm.getMinutes())} Uhr</small></p></div>`;
+}
+function openLog() {
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  bg.innerHTML = `<div class="modal"><div class="lg-top"><h2>Verlauf</h2><button class="lg-x" aria-label="Schließen">✕</button></div><div id="lglist"><div class="lg-empty">Lädt…</div></div></div>`;
+  document.body.appendChild(bg);
+  let stop;
+  const close = () => { stop && stop(); bg.remove(); };
+  bg.querySelector('.lg-x').onclick = close;
+  stop = LogStore.watch(list => {
+    const box = bg.querySelector('#lglist'); if (!box) return;
+    if (list === null) { box.innerHTML = '<div class="lg-empty">Verlauf kann gerade nicht geladen werden.</div>'; return; }
+    if (!list.length) { box.innerHTML = '<div class="lg-empty">Noch keine Einträge. Ab jetzt wird hier alles mitgeschrieben.</div>'; return; }
+    let last = '', h = '';
+    list.forEach(l => { const k = iso(new Date(l.ts)); if (k !== last) { h += `<div class="lg-day">${relDay(k)}</div>`; last = k; } h += logLine(l); });
+    box.innerHTML = h;
+  });
 }
 
 // Einmalige Auswahl beim ersten Start, danach fest

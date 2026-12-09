@@ -1,9 +1,10 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Nur die Termin-Sammlung ist erreichbar, alles andere ist gesperrt.
+    function names() { return ['Julian', 'Paul', 'Luca', 'Joshua', 'Jonas', 'Cindy']; }
+
+    // Termine
     match /events/{eventId} {
-      function names() { return ['Julian', 'Paul', 'Luca', 'Joshua', 'Jonas', 'Cindy']; }
       function valid() {
         let d = request.resource.data;
         return d.title is string && d.title.size() > 0 && d.title.size() <= 80
@@ -14,6 +15,16 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if valid();
       allow delete: if true;
+    }
+
+    // Verlauf: nur anhängen, nie ändern oder löschen
+    match /log/{logId} {
+      allow read: if true;
+      allow create: if request.resource.data.who in names()
+        && request.resource.data.action in ['create', 'edit', 'delete', 'vote']
+        && request.resource.data.ts == request.time
+        && request.resource.data.title is string && request.resource.data.title.size() <= 80;
+      allow update, delete: if false;
     }
   }
 }
