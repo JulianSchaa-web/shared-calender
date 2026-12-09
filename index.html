@@ -6,12 +6,9 @@
 <style>
 
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:hidden;scrollbar-gutter:stable}
-html,body{overscroll-behavior:none;touch-action:manipulation}
-body{overflow-x:hidden}
-body.lock{overflow:hidden}
-.modal-bg{overscroll-behavior:contain;touch-action:none}
-.modal{touch-action:pan-y}body{margin:0;font-family:"Trebuchet MS","Avenir Next",system-ui,sans-serif;background:#FFF6E9;color:#1A1A1A;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
+.app{overflow-x:clip}
+.modal-bg{overscroll-behavior:contain}body{margin:0;font-family:"Trebuchet MS","Avenir Next",system-ui,sans-serif;background:#FFF6E9;color:#1A1A1A;-webkit-tap-highlight-color:transparent}
 .app{max-width:480px;margin:0 auto;min-height:100vh;padding:0 14px 40px}
 header{padding:20px 2px 6px;display:flex;align-items:flex-end;gap:8px}
 header h1{margin:0;font-size:30px;line-height:1;flex:1;font-weight:900;letter-spacing:-1px}
@@ -185,9 +182,8 @@ function openForm(ev, onDone) {
     <div class="modal-actions">${isNew ? '' : '<button type="button" class="btn-del">Löschen</button>'}<span style="flex:1"></span>
     <button type="button" class="btn-cancel">Abbrechen</button><button type="submit" class="btn-save">Speichern</button></div></form>`;
   document.body.appendChild(dlg);
-  document.body.classList.add('lock');
   const f = dlg.querySelector('form'); if (!matchMedia('(pointer: coarse)').matches) f.title.focus();
-  const close = () => { dlg.remove(); document.body.classList.remove('lock'); };
+  const close = () => dlg.remove();
   dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
   dlg.querySelector('.btn-cancel').onclick = close;
   const del = dlg.querySelector('.btn-del'); if (del) del.onclick = () => { if (confirm('Termin wirklich löschen?')) { Store.remove(ev.id); close(); onDone(); } };
