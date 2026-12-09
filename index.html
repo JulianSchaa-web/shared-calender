@@ -324,7 +324,7 @@ function setSync(state, msg) {
 }
 if (FIREBASE_CONFIG.apiKey && window.FirebaseSync) {
   let CACHE = [];
-  const remote = FirebaseSync.start(FIREBASE_CONFIG, list => { CACHE = list; render(); Notify.check(list); }, setSync);
+  const remote = window.REMOTE = FirebaseSync.start(FIREBASE_CONFIG, list => { CACHE = list; render(); Notify.check(list); }, setSync);
   const fail = err => setSync('error', 'Speichern fehlgeschlagen: ' + (err.code || err.message));
   const local = fn => { fn(); render(); };
   Store.all = () => CACHE.map(e => ({ ...e, votes: { ...e.votes } }));
@@ -403,9 +403,25 @@ const Notify = {
   supported: () => 'Notification' in window && 'serviceWorker' in navigator && location.protocol === 'https:',
   canAsk() { return this.supported() && Notification.permission === 'default'; },
   async ask() {
-    try { const r = await Notification.requestPermission(); if (r === 'granted') toast('🔔', 'Mitteilungen sind an', 'Du bekommst Bescheid, wenn jemand was Neues einträgt.'); }
+    try { const r = await Notification.requestPermission(); if (r === 'granted') { toast('🔔', 'Mitteilungen sind an', 'Du bekommst Bescheid, wenn jemand was Neues einträgt.'); this.subscribe(); } }
     catch (e) { console.warn('[Mitteilungen]', e); }
     render();
+  },
+  // Push-Anmeldung: damit Nachrichten auch bei geschlossener App ankommen
+  VAPID: 'BHiFST5K_oO-esY6wHHbxLB4dr5dxHV17P2C6rBeWU3L3dRIlIumDpvnm9ZmQ1saEhtlFwkAAkYU-56SJIAUoAE',
+  async subscribe() {
+    try {
+      if (!this.supported() || Notification.permission !== 'granted' || !window.REMOTE || !('PushManager' in window)) return;
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        const k = atob(this.VAPID.replace(/-/g, '+').replace(/_/g, '/')); const key = Uint8Array.from(k, c => c.charCodeAt(0));
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+      }
+      const json = JSON.stringify(sub.toJSON());
+      const id = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sub.endpoint)))).slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
+      await window.REMOTE.saveSub(id, { who: Me.get(), sub: json });
+    } catch (e) { console.warn('[Push] Anmeldung fehlgeschlagen:', e); }
   },
   check(list) {
     const raw = localStorage.getItem(this.KEY), seen = new Set(raw ? JSON.parse(raw) : []);
@@ -439,7 +455,7 @@ function jumpTo(id) {
   focus = parse(e.date); setMode('day');
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(err => console.warn('[SW]', err));
+  navigator.serviceWorker.register('sw.js').then(() => Notify.subscribe()).catch(err => console.warn('[SW]', err));
   navigator.serviceWorker.addEventListener('message', m => m.data && m.data.openEvent && jumpTo(m.data.openEvent));
 }
 { const q = new URLSearchParams(location.search).get('event'); if (q) setTimeout(() => jumpTo(q), 1500); }
@@ -457,7 +473,7 @@ function onboarding() {
     o.querySelectorAll('.pick button').forEach(x => { x.classList.toggle('sel', x === b); x.style.background = x === b ? PASTEL[x.dataset.n] : '#fff'; });
     go.disabled = false; go.textContent = `Ich bin ${pick} – los geht's`;
   });
-  go.onclick = () => { if (!pick) return; Me.set(pick); o.remove(); render(); };
+  go.onclick = () => { if (!pick) return; Me.set(pick); o.remove(); render(); Notify.subscribe(); };
 }
 if (!localStorage.getItem(ME_KEY)) onboarding();
 render();

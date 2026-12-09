@@ -24,7 +24,18 @@ service cloud.firestore {
         && request.resource.data.action in ['create', 'edit', 'delete', 'vote']
         && request.resource.data.ts == request.time
         && request.resource.data.title is string && request.resource.data.title.size() <= 80;
-      allow update, delete: if false;
+      // Der Push-Job darf Einträge nur als „verschickt“ markieren
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pushed'])
+        && request.resource.data.pushed == true;
+      allow delete: if false;
+    }
+
+    // Push-Anmeldungen der Handys
+    match /subs/{subId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.who in names()
+        && request.resource.data.sub is string && request.resource.data.sub.size() < 2000;
+      allow delete: if true;
     }
   }
 }

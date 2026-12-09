@@ -1,0 +1,20 @@
+name: Push-Nachrichten
+on:
+  schedule:
+    - cron: '*/5 * * * *'   # GitHub startet das oft mit einigen Minuten Verspätung
+  workflow_dispatch:
+concurrency: { group: push, cancel-in-progress: false }
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+        working-directory: push
+      - run: node send.mjs
+        working-directory: push
+        env:
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
