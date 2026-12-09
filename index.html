@@ -80,6 +80,12 @@ header h1 span{display:block;font-size:14px;font-weight:700;letter-spacing:0;col
 .upc{margin-top:20px}.upc h3{font-size:16px;font-weight:900;margin:0 2px 8px}
 .fab{position:fixed;bottom:22px;right:max(18px,calc(50% - 222px));border:2.5px solid #1A1A1A;background:#3DDC84;border-radius:16px;padding:12px 18px;font-family:inherit;font-weight:900;font-size:16px;box-shadow:4px 4px 0 #1A1A1A;cursor:pointer;z-index:5}
 .fab:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #1A1A1A}
+.bell{border:2px solid #1A1A1A;background:#FFD84D;border-radius:20px;padding:3px 8px;font-family:inherit;font-weight:800;font-size:12px;cursor:pointer}
+.toasts{position:fixed;top:calc(10px + env(safe-area-inset-top));left:0;right:0;z-index:30;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 12px}
+.toast{pointer-events:auto;width:100%;max-width:456px;display:flex;align-items:center;gap:10px;background:#fff;border:2.5px solid #1A1A1A;border-radius:16px;padding:10px 12px;box-shadow:4px 4px 0 #1A1A1A;cursor:pointer;animation:tin .25s ease-out}
+.toast p{margin:0;flex:1;font-size:14px;line-height:1.3}.toast small{display:block;color:#7A6A55;font-weight:700;font-size:12px}
+.toast .tx{border:0;background:none;font-size:16px;font-weight:900;cursor:pointer;padding:4px}
+@keyframes tin{from{transform:translateY(-20px);opacity:0}}
 .app{padding-bottom:100px}
 .meline{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#7A6A55;margin:10px 2px 2px}
 .meline b{color:#1A1A1A}
@@ -284,11 +290,12 @@ function monthView(evs) {
 
 function render() {
   const me = Me.get();
-  meline.innerHTML = `${avatar(me, 26)}<span>Hi <b>${esc(me)}</b> 👋</span><button class="logbtn" id="logbtn">📜 Verlauf</button><span class="st ${SYNC.state}" title="${esc(SYNC.msg)}">${SYNC.label}</span>`;
+  meline.innerHTML = `${avatar(me, 26)}<span>Hi <b>${esc(me)}</b> 👋</span><button class="logbtn" id="logbtn">📜 Verlauf</button>${Notify.canAsk() ? '<button class="bell" id="bell" title="Mitteilungen einschalten">🔔 An</button>' : ''}<span class="st ${SYNC.state}" title="${esc(SYNC.msg)}">${SYNC.label}</span>`;
   seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === mode));
   const evs = Store.sorted();
   ({ day: dayView, week: weekView, month: monthView })[mode](evs);
   document.getElementById('logbtn').onclick = openLog;
+  const bell = document.getElementById('bell'); if (bell) bell.onclick = () => Notify.ask();
   view.querySelectorAll('.tg button').forEach(b => b.onclick = () => { Store.vote(b.dataset.id, me, b.dataset.v); render(); });
   view.querySelectorAll('.ed').forEach(b => b.onclick = () => openForm(Store.get(b.dataset.id), render));
 }
@@ -317,7 +324,7 @@ function setSync(state, msg) {
 }
 if (FIREBASE_CONFIG.apiKey && window.FirebaseSync) {
   let CACHE = [];
-  const remote = FirebaseSync.start(FIREBASE_CONFIG, list => { CACHE = list; render(); }, setSync);
+  const remote = FirebaseSync.start(FIREBASE_CONFIG, list => { CACHE = list; render(); Notify.check(list); }, setSync);
   const fail = err => setSync('error', 'Speichern fehlgeschlagen: ' + (err.code || err.message));
   const local = fn => { fn(); render(); };
   Store.all = () => CACHE.map(e => ({ ...e, votes: { ...e.votes } }));
@@ -387,6 +394,55 @@ function openLog() {
     box.innerHTML = h;
   });
 }
+
+// ---------- Benachrichtigungen bei neuen Terminen ----------
+// Merkt sich, welche Termine dieses Gerät schon kennt. Neue Termine von anderen
+// erscheinen als Pop-up in der App und, falls erlaubt, als Mitteilung vom System.
+const Notify = {
+  KEY: 'skal_seen',
+  supported: () => 'Notification' in window && 'serviceWorker' in navigator && location.protocol === 'https:',
+  canAsk() { return this.supported() && Notification.permission === 'default'; },
+  async ask() {
+    try { const r = await Notification.requestPermission(); if (r === 'granted') toast('🔔', 'Mitteilungen sind an', 'Du bekommst Bescheid, wenn jemand was Neues einträgt.'); }
+    catch (e) { console.warn('[Mitteilungen]', e); }
+    render();
+  },
+  check(list) {
+    const raw = localStorage.getItem(this.KEY), seen = new Set(raw ? JSON.parse(raw) : []);
+    const fresh = raw ? list.filter(e => !seen.has(e.id) && e.creator !== Me.get()) : [];
+    localStorage.setItem(this.KEY, JSON.stringify(list.map(e => e.id)));
+    if (!localStorage.getItem(ME_KEY)) return;
+    fresh.slice(0, 3).forEach(e => this.show(e));
+    if (fresh.length > 3) toast('✨', `${fresh.length - 3} weitere neue Termine`, 'Schau in den Kalender');
+  },
+  show(e) {
+    const when = relDay(e.date) + (e.time ? ', ' + e.time + ' Uhr' : '');
+    toast('✨', `${e.creator} hat „${e.title}“ eingetragen`, when, () => jumpTo(e.id));
+    if (this.supported() && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
+      navigator.serviceWorker.ready.then(r => r.showNotification(`Neuer Termin von ${e.creator}`, {
+        body: `${e.title}\n${when}`, icon: 'icon-192.png', badge: 'icon-192.png', tag: 'ev-' + e.id, data: { id: e.id },
+      })).catch(err => console.warn('[Mitteilungen]', err));
+    }
+  },
+};
+function toast(ic, title, sub, onTap) {
+  let box = document.querySelector('.toasts'); if (!box) { box = document.createElement('div'); box.className = 'toasts'; document.body.appendChild(box); }
+  const t = document.createElement('div'); t.className = 'toast';
+  t.innerHTML = `<span style="font-size:20px">${ic}</span><p><b>${esc(title)}</b><small>${esc(sub || '')}</small></p><button class="tx" aria-label="Schließen">✕</button>`;
+  const kill = () => t.remove();
+  t.onclick = ev => { kill(); if (!ev.target.closest('.tx') && onTap) onTap(); };
+  box.appendChild(t); setTimeout(kill, 7000);
+}
+function jumpTo(id) {
+  const e = Store.get(id); if (!e) return;
+  document.querySelectorAll('.modal-bg').forEach(m => m.remove());
+  focus = parse(e.date); setMode('day');
+}
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(err => console.warn('[SW]', err));
+  navigator.serviceWorker.addEventListener('message', m => m.data && m.data.openEvent && jumpTo(m.data.openEvent));
+}
+{ const q = new URLSearchParams(location.search).get('event'); if (q) setTimeout(() => jumpTo(q), 1500); }
 
 // Einmalige Auswahl beim ersten Start, danach fest
 function onboarding() {
