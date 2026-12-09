@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Unser Kalender</title>
+<meta name="theme-color" content="#FFF6E9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kalender"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+
+*{box-sizing:border-box}body{margin:0;font-family:"Trebuchet MS","Avenir Next",system-ui,sans-serif;background:#FFF6E9;color:#1A1A1A;-webkit-tap-highlight-color:transparent}
+.app{max-width:480px;margin:0 auto;min-height:100vh;padding:0 14px 40px}
+header{padding:20px 2px 6px;display:flex;align-items:flex-end;gap:8px}
+header h1{margin:0;font-size:30px;line-height:1;flex:1;font-weight:900;letter-spacing:-1px}
+header h1 span{display:block;font-size:14px;font-weight:700;letter-spacing:0;color:#7A6A55;margin-bottom:4px}
+.nb{border:2.5px solid #1A1A1A;background:#fff;border-radius:12px;width:40px;height:40px;font-size:18px;font-weight:900;cursor:pointer;box-shadow:3px 3px 0 #1A1A1A}
+.nb:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #1A1A1A}
+.who{display:flex;gap:6px;margin:14px 0 4px;overflow-x:auto;padding:4px 2px 8px}
+.who button{border:2.5px solid #1A1A1A;border-radius:30px;padding:5px 12px 5px 5px;background:#fff;display:flex;align-items:center;gap:6px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
+.who button.on{box-shadow:3px 3px 0 #1A1A1A;transform:translate(-1px,-1px)}
+.who-l{font-size:12px;font-weight:700;color:#7A6A55;margin-top:6px;padding-left:2px}
+.av{border-radius:50%;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0}
+.strip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:10px 0 18px}
+.sd{border:2.5px solid #1A1A1A;border-radius:14px;background:#fff;text-align:center;padding:7px 0 6px;cursor:pointer;font-family:inherit}
+.sd small{display:block;font-size:11px;font-weight:700;color:#7A6A55}.sd b{font-size:18px;display:block}
+.sd .pip{display:block;height:6px;margin:3px auto 0;width:22px;border-radius:3px;background:#eee}
+.sd.has .pip{background:#FF7A59}.sd.today{background:#FFD84D}
+.day{margin-bottom:16px}
+.dh{display:flex;align-items:center;gap:8px;margin:0 2px 8px}
+.dh h2{margin:0;font-size:17px;font-weight:900;flex:1}.dh h2 em{font-style:normal;color:#7A6A55;font-weight:700;font-size:14px;margin-left:4px}
+.plus{border:2px dashed #B9A88F;background:none;border-radius:10px;padding:4px 10px;font-family:inherit;font-weight:700;font-size:13px;color:#7A6A55;cursor:pointer}
+.free{border:2px dashed #E3D6C2;border-radius:16px;padding:12px;text-align:center;color:#B9A88F;font-size:13px;font-weight:700}
+.card{border:2.5px solid #1A1A1A;border-radius:18px;padding:14px;box-shadow:4px 4px 0 #1A1A1A;margin-bottom:10px;position:relative}
+.card .t{font-size:18px;font-weight:900;line-height:1.2;padding-right:40px}
+.card .m{font-size:13px;font-weight:700;margin-top:4px;opacity:.75}
+.card .n{font-size:13px;margin-top:6px}
+.card .ed{position:absolute;top:10px;right:10px;border:2px solid #1A1A1A;background:#fff;border-radius:10px;width:32px;height:32px;cursor:pointer;font-size:14px}
+.row{display:flex;align-items:center;gap:8px;margin-top:12px}
+.stack{display:flex;flex:1}.stack .av{margin-left:-8px;border:2.5px solid #1A1A1A}.stack .av:first-child{margin-left:0}
+.stack .more{font-size:12px;font-weight:800;margin-left:6px;align-self:center}
+.tg{display:flex;border:2.5px solid #1A1A1A;border-radius:12px;overflow:hidden;background:#fff}
+.tg button{border:0;background:none;padding:8px 12px;font-family:inherit;font-weight:900;font-size:15px;cursor:pointer}
+.tg button+button{border-left:2.5px solid #1A1A1A}
+.tg .yes.on{background:#3DDC84}.tg .maybe.on{background:#FFD84D}.tg .no.on{background:#FF7A59}
+.modal-bg{position:fixed;inset:0;background:#1A1A1A88;display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.modal{background:#FFF6E9;width:100%;max-width:480px;border:2.5px solid #1A1A1A;border-bottom:0;border-radius:24px 24px 0 0;padding:22px 20px 30px}
+.modal h2{margin:0 0 14px;font-weight:900}.modal label{display:block;font-size:13px;font-weight:700;margin-bottom:12px}
+.modal input,.modal textarea{display:block;width:100%;margin-top:4px;border:2.5px solid #1A1A1A;border-radius:12px;padding:11px;font:16px inherit;font-family:inherit;background:#fff}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.modal-actions{display:flex;gap:8px}
+.modal-actions button{border:2.5px solid #1A1A1A;border-radius:12px;padding:10px 16px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer;box-shadow:3px 3px 0 #1A1A1A}
+.btn-save{background:#3DDC84}.btn-cancel{background:#fff}.btn-del{background:#FF7A59}
+
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:2.5px solid #1A1A1A;border-radius:14px;overflow:hidden;background:#fff;box-shadow:3px 3px 0 #1A1A1A;margin:8px 0 16px}
+.seg button{border:0;background:none;padding:10px 0;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.seg button+button{border-left:2.5px solid #1A1A1A}.seg button.on{background:#FFD84D}
+/* Tag */
+.allday{margin-bottom:8px}
+.rail{position:relative;border-left:2.5px solid #1A1A1A;margin-left:48px}
+.hr{position:relative;min-height:46px;border-top:1.5px dashed #E3D6C2;padding:6px 0 4px 10px}
+.hr:first-child{border-top:0}
+.hr>span{position:absolute;left:-50px;top:-9px;width:40px;text-align:right;font-size:12px;font-weight:800;color:#7A6A55}
+.hr .card{margin-bottom:6px}
+.hr.now{border-top:2.5px solid #FF7A59}
+.hr .add{position:absolute;inset:0;border:0;background:none;cursor:pointer}
+.hr .card{position:relative;z-index:1}
+.dayhint{font-size:12px;font-weight:700;color:#B9A88F;text-align:center;margin:10px 0 0}
+/* Monat */
+.mg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.mg .wd{text-align:center;font-size:11px;font-weight:800;color:#7A6A55;padding-bottom:2px}
+.mc{border:2px solid #1A1A1A;border-radius:10px;background:#fff;min-height:64px;padding:4px 3px;cursor:pointer;font-family:inherit;text-align:left;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.mc b{font-size:13px;padding-left:2px}.mc.out{opacity:.35}.mc.today{background:#FFD84D}
+.mc i{display:block;font-style:normal;font-size:10px;font-weight:700;border-radius:5px;padding:1px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1.5px solid #1A1A1A}
+.mc .x{font-size:10px;font-weight:800;color:#7A6A55;padding-left:2px}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;font-size:12px;font-weight:700}
+.legend span{display:flex;align-items:center;gap:4px}.legend i{width:14px;height:14px;border-radius:4px;border:1.5px solid #1A1A1A;display:inline-block}
+.upc{margin-top:20px}.upc h3{font-size:16px;font-weight:900;margin:0 2px 8px}
+.fab{position:fixed;bottom:22px;right:max(18px,calc(50% - 222px));border:2.5px solid #1A1A1A;background:#3DDC84;border-radius:16px;padding:12px 18px;font-family:inherit;font-weight:900;font-size:16px;box-shadow:4px 4px 0 #1A1A1A;cursor:pointer;z-index:5}
+.fab:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #1A1A1A}
+.app{padding-bottom:100px}
+.meline{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#7A6A55;margin:10px 2px 2px}
+.meline b{color:#1A1A1A}
+.st{margin-left:auto;font-size:12px;font-weight:800;border:2px solid #1A1A1A;border-radius:20px;padding:3px 9px;background:#fff;display:flex;align-items:center;gap:5px}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:#B9A88F}
+.st.online::before{background:#3DDC84}.st.offline::before{background:#FFD84D}.st.error{background:#FFD3CC}.st.error::before{background:#E8645A}
+.onb{position:fixed;inset:0;background:#FFF6E9;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px}
+.onb .box{width:100%;max-width:400px}
+.onb h1{font-size:34px;font-weight:900;letter-spacing:-1px;margin:0 0 6px;line-height:1.05}
+.onb p{color:#7A6A55;font-weight:700;margin:0 0 22px}
+.onb .pick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.onb .pick button{border:2.5px solid #1A1A1A;border-radius:16px;padding:14px 10px;display:flex;align-items:center;gap:10px;font-family:inherit;font-weight:900;font-size:17px;cursor:pointer;box-shadow:4px 4px 0 #1A1A1A;background:#fff}
+.onb .pick button.sel{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #1A1A1A}
+.onb .go{margin-top:24px;width:100%;border:2.5px solid #1A1A1A;border-radius:16px;padding:15px;font-family:inherit;font-weight:900;font-size:18px;background:#3DDC84;box-shadow:4px 4px 0 #1A1A1A;cursor:pointer}
+.onb .go:disabled{background:#eee;color:#aaa;cursor:default}
+.onb small{display:block;text-align:center;margin-top:12px;color:#B9A88F;font-weight:700}
+</style></head><body>
+<div class="app">
+  <header><h1 id="ttl"></h1><button class="nb" id="prev" aria-label="Zurück">‹</button><button class="nb" id="tdy" title="Heute">●</button><button class="nb" id="next" aria-label="Weiter">›</button></header>
+  <div class="meline" id="meline"></div>
+  <div class="seg" id="seg"><button data-v="day">Tag</button><button data-v="week">Woche</button><button data-v="month">Monat</button></div>
+  <div id="view"></div>
+</div>
+<button class="fab" id="add">＋ Termin</button>
+<script>
+/* ======================================================================
+   FIREBASE-KONFIGURATION: hier die firebaseConfig aus der Firebase-Konsole
+   einfügen (Projekteinstellungen > Allgemein > Meine Apps > SDK-Konfiguration).
+   Solange apiKey leer ist, läuft der Kalender nur lokal auf diesem Gerät.
+   ====================================================================== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDKJ_kKpQvQVBhQ5_wpIjgdFP2EmqY6LE4",
+  authDomain: "shared-calender-e0807.firebaseapp.com",
+  projectId: "shared-calender-e0807",
+  storageBucket: "shared-calender-e0807.firebasestorage.app",
+  messagingSenderId: "671900188780",
+  appId: "1:671900188780:web:2fcab87ffd0fd3b6859849"
+};
+</script>
+<script src="firebase-sync.js"></script>
+<script>// ===== Gemeinsamer Kern: Daten lokal im Browser (localStorage) =====
+const FRIENDS = [
+  { name: 'Julian', color: '#4F7DF3' },
+  { name: 'Paul',   color: '#E8645A' },
+  { name: 'Luca',   color: '#2FB47C' },
+  { name: 'Joshua', color: '#F2A33A' },
+  { name: 'Jonas',  color: '#9A63E8' },
+  { name: 'Cindy',  color: '#E05FA8' },
+];
+const KEY = 'skal_events_v1', ME_KEY = 'skal_me';
+const colorOf = n => (FRIENDS.find(f => f.name === n) || {}).color || '#888';
+const pad = n => String(n).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const WD_LONG = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+function seed() {
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const add = n => { const d = new Date(t); d.setDate(d.getDate() + n); return iso(d); };
+  return [
+    { id: uid(), title: 'Pizza & Zocken bei Luca', date: add(1), time: '19:00', place: 'Bei Luca', note: 'Bringt Controller mit!', creator: 'Luca', votes: { Luca: 'yes', Julian: 'yes', Paul: 'maybe', Cindy: 'no' } },
+    { id: uid(), title: 'Weihnachtsmarkt', date: add(3), time: '18:00', place: 'Marktplatz', note: 'Glühwein-Runde 🍷', creator: 'Cindy', votes: { Cindy: 'yes', Jonas: 'yes', Joshua: 'yes', Julian: 'maybe' } },
+    { id: uid(), title: 'Bouldern', date: add(5), time: '16:30', place: 'Kletterhalle', note: '', creator: 'Joshua', votes: { Joshua: 'yes', Paul: 'yes' } },
+    { id: uid(), title: 'Kino: neuer Film', date: add(8), time: '20:15', place: 'Cineplex', note: 'Tickets bis Freitag kaufen', creator: 'Paul', votes: { Paul: 'yes', Luca: 'no' } },
+    { id: uid(), title: 'Silvester-Planung', date: add(12), time: '', place: 'Discord', note: 'Wo feiern wir?', creator: 'Julian', votes: { Julian: 'yes' } },
+  ];
+}
+const Store = {
+  all() { let e = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!e) { e = seed(); this.save(e); } return e; },
+  save(e) { localStorage.setItem(KEY, JSON.stringify(e)); },
+  sorted() { return this.all().sort((a, b) => (a.date + (a.time || '99')).localeCompare(b.date + (b.time || '99'))); },
+  get(id) { return this.all().find(e => e.id === id); },
+  upsert(ev) { const e = this.all(); const i = e.findIndex(x => x.id === ev.id); if (i >= 0) e[i] = ev; else e.push(ev); this.save(e); },
+  remove(id) { this.save(this.all().filter(e => e.id !== id)); },
+  vote(id, who, v) { const e = this.all(); const ev = e.find(x => x.id === id); if (!ev) return; if (ev.votes[who] === v) delete ev.votes[who]; else ev.votes[who] = v; this.save(e); },
+  reset() { localStorage.removeItem(KEY); },
+};
+const Me = { get() { return localStorage.getItem(ME_KEY) || 'Julian'; }, set(n) { localStorage.setItem(ME_KEY, n); } };
+const tally = ev => { const r = { yes: [], maybe: [], no: [], open: [] }; FRIENDS.forEach(f => { const v = ev.votes[f.name]; (r[v] || r.open).push(f.name); }); return r; };
+const avatar = (n, size = 28, extra = '') => `<span class="av" title="${esc(n)}" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .42)}px;background:${colorOf(n)};${extra}">${esc(n.slice(0, 2))}</span>`;
+function relDay(s) {
+  const t = new Date(); t.setHours(0, 0, 0, 0); const d = parse(s); const diff = Math.round((d - t) / 864e5);
+  if (diff === 0) return 'Heute'; if (diff === 1) return 'Morgen'; if (diff === -1) return 'Gestern';
+  return WD_LONG[d.getDay()] + ', ' + d.getDate() + '. ' + MON[d.getMonth()];
+}
+// Gemeinsames Formular-Dialog (Design bestimmt nur das Styling)
+function openForm(ev, onDone) {
+  const isNew = !ev; ev = ev || { id: uid(), title: '', date: iso(new Date()), time: '', place: '', note: '', creator: Me.get(), votes: { [Me.get()]: 'yes' } };
+  const dlg = document.createElement('div'); dlg.className = 'modal-bg';
+  dlg.innerHTML = `<form class="modal">
+    <h2>${isNew ? 'Neuer Termin' : 'Termin bearbeiten'}</h2>
+    <label>Was?<input name="title" required maxlength="80" placeholder="z.B. Grillen im Park" value="${esc(ev.title)}"></label>
+    <div class="row2"><label>Datum<input type="date" name="date" required value="${esc(ev.date)}"></label>
+    <label>Uhrzeit<input type="time" name="time" value="${esc(ev.time)}"></label></div>
+    <label>Wo?<input name="place" maxlength="80" placeholder="optional" value="${esc(ev.place)}"></label>
+    <label>Notiz<textarea name="note" rows="2" maxlength="300" placeholder="optional">${esc(ev.note)}</textarea></label>
+    <div class="modal-actions">${isNew ? '' : '<button type="button" class="btn-del">Löschen</button>'}<span style="flex:1"></span>
+    <button type="button" class="btn-cancel">Abbrechen</button><button type="submit" class="btn-save">Speichern</button></div></form>`;
+  document.body.appendChild(dlg);
+  const f = dlg.querySelector('form'); f.title.focus();
+  const close = () => dlg.remove();
+  dlg.addEventListener('click', e => { if (e.target === dlg) close(); });
+  dlg.querySelector('.btn-cancel').onclick = close;
+  const del = dlg.querySelector('.btn-del'); if (del) del.onclick = () => { if (confirm('Termin wirklich löschen?')) { Store.remove(ev.id); close(); onDone(); } };
+  f.onsubmit = e => { e.preventDefault(); Object.assign(ev, { title: f.title.value.trim(), date: f.date.value, time: f.time.value, place: f.place.value.trim(), note: f.note.value.trim() }); Store.upsert(ev); close(); onDone(ev); };
+}
+function mePicker(el, onChange) {
+  el.innerHTML = FRIENDS.map(f => `<option ${f.name === Me.get() ? 'selected' : ''}>${f.name}</option>`).join('');
+  el.onchange = () => { Me.set(el.value); onChange(); };
+}
+</script>
+<script>
+const PASTEL = { Julian: '#CFE0FF', Paul: '#FFD3CC', Luca: '#C8F2DC', Joshua: '#FFE6B8', Jonas: '#E4D4FF', Cindy: '#FFD1EA' };
+const VKEY = 'skal_view';
+let mode = localStorage.getItem(VKEY) || 'week';
+let focus = new Date(); focus.setHours(0, 0, 0, 0);   // Bezugsdatum für alle Ansichten
+const monday = d => { d = new Date(d); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
+const addDays = (d, n) => { d = new Date(d); d.setDate(d.getDate() + n); return d; };
+function kw(d) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y) / 864e5 + 1) / 7); }
+
+function card(e) {
+  const t = tally(e), mine = e.votes[Me.get()];
+  return `<div class="card" style="background:${PASTEL[e.creator] || '#fff'}">
+    <button class="ed" data-id="${e.id}" title="Bearbeiten">✎</button>
+    <div class="t">${esc(e.title)}</div>
+    <div class="m">${e.time ? '🕒 ' + e.time : 'ganztags'}${e.place ? ' · 📍 ' + esc(e.place) : ''} · von ${esc(e.creator)}</div>
+    ${e.note ? `<div class="n">${esc(e.note)}</div>` : ''}
+    <div class="row"><div class="stack">${t.yes.map(n => avatar(n, 30)).join('')}<span class="more">${t.yes.length ? t.yes.length + ' dabei' : 'noch keiner dabei'}${t.maybe.length ? ' · ' + t.maybe.length + '?' : ''}</span></div>
+      <div class="tg">${[['yes', '👍'], ['maybe', '🤔'], ['no', '👎']].map(([v, l]) => `<button class="${v} ${mine === v ? 'on' : ''}" data-id="${e.id}" data-v="${v}" title="${{ yes: 'Dabei', maybe: 'Vielleicht', no: 'Nicht dabei' }[v]}">${l}</button>`).join('')}</div></div></div>`;
+}
+function newAt(date, time) {
+  const me = Me.get();
+  openForm({ id: uid(), title: '', date, time: time || '', place: '', note: '', creator: me, votes: { [me]: 'yes' } }, render);
+  document.querySelector('.modal h2').textContent = 'Neuer Termin';
+  const del = document.querySelector('.btn-del'); if (del) del.remove();
+}
+
+// ---------- Tagesansicht ----------
+function dayView(evs) {
+  const k = iso(focus), list = evs.filter(e => e.date === k), today = iso(new Date());
+  ttl.innerHTML = `<span>${focus.getDate()}. ${MON[focus.getMonth()]} ${focus.getFullYear()}</span>${relDay(k).split(',')[0]}`;
+  const allDay = list.filter(e => !e.time);
+  const timed = list.filter(e => e.time);
+  const hours = new Set(); for (let h = 8; h <= 23; h++) hours.add(h); timed.forEach(e => hours.add(+e.time.slice(0, 2)));
+  const nowH = new Date().getHours();
+  let h = allDay.length ? `<div class="allday">${allDay.map(card).join('')}</div>` : '';
+  h += '<div class="rail">' + [...hours].sort((a, b) => a - b).map(hr => {
+    const here = timed.filter(e => +e.time.slice(0, 2) === hr);
+    return `<div class="hr ${k === today && hr === nowH ? 'now' : ''}"><span>${pad(hr)}:00</span><button class="add" data-t="${pad(hr)}:00" aria-label="Termin um ${hr} Uhr"></button>${here.map(card).join('')}</div>`;
+  }).join('') + '</div>';
+  h += '<div class="dayhint">Tipp: Tippe auf eine freie Stunde, um dort was einzutragen.</div>';
+  view.innerHTML = h;
+  view.querySelectorAll('.add').forEach(b => b.onclick = () => newAt(k, b.dataset.t));
+}
+
+// ---------- Wochenansicht ----------
+function weekView(evs) {
+  const ws = monday(focus), we = addDays(ws, 6), today = iso(new Date());
+  ttl.innerHTML = `<span>KW ${kw(ws)} · ${ws.getDate()}.${ws.getMonth() !== we.getMonth() ? ' ' + MON[ws.getMonth()].slice(0, 3) + '.' : ''}–${we.getDate()}. ${MON[we.getMonth()]}</span>Unsere Woche`;
+  let s = '', d = '';
+  for (let i = 0; i < 7; i++) {
+    const day = addDays(ws, i), k = iso(day), list = evs.filter(e => e.date === k);
+    s += `<button class="sd ${list.length ? 'has' : ''} ${k === today ? 'today' : ''}" data-k="${k}"><small>${WD[day.getDay()]}</small><b>${day.getDate()}</b><span class="pip"></span></button>`;
+    d += `<div class="day" id="d-${k}"><div class="dh"><h2>${WD_LONG[day.getDay()]}<em>${day.getDate()}.${day.getMonth() + 1}.${k === today ? ' · heute' : ''}</em></h2><button class="plus" data-k="${k}" aria-label="Termin hinzufügen">＋</button></div>
+      ${list.length ? list.map(card).join('') : '<div class="free">Noch frei ✌️</div>'}</div>`;
+  }
+  view.innerHTML = `<div class="strip">${s}</div>${d}`;
+  view.querySelectorAll('.sd').forEach(b => b.onclick = () => { focus = parse(b.dataset.k); setMode('day'); });
+  view.querySelectorAll('.plus').forEach(b => b.onclick = () => newAt(b.dataset.k));
+}
+
+// ---------- Monatsansicht ----------
+function monthView(evs) {
+  const first = new Date(focus.getFullYear(), focus.getMonth(), 1), start = monday(first), today = iso(new Date());
+  ttl.innerHTML = `<span>${first.getFullYear()}</span>${MON[first.getMonth()]}`;
+  let h = '<div class="mg">' + ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(w => `<div class="wd">${w}</div>`).join('');
+  const weeks = Math.ceil(((first.getDay() + 6) % 7 + new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()) / 7);
+  for (let i = 0; i < weeks * 7; i++) {
+    const day = addDays(start, i), k = iso(day), list = evs.filter(e => e.date === k);
+    h += `<button class="mc ${day.getMonth() !== first.getMonth() ? 'out' : ''} ${k === today ? 'today' : ''}" data-k="${k}"><b>${day.getDate()}</b>
+      ${list.slice(0, 2).map(e => `<i style="background:${PASTEL[e.creator] || '#fff'}">${esc(e.title)}</i>`).join('')}${list.length > 2 ? `<span class="x">+${list.length - 2}</span>` : ''}</button>`;
+  }
+  h += '</div><div class="legend">' + FRIENDS.map(f => `<span><i style="background:${PASTEL[f.name]}"></i>${f.name}</span>`).join('') + '</div>';
+  const mEnd = iso(new Date(first.getFullYear(), first.getMonth() + 1, 0)), from = iso(first) > today ? iso(first) : today;
+  const up = evs.filter(e => e.date >= from && e.date <= mEnd);
+  if (up.length) h += `<div class="upc"><h3>Diesen Monat noch</h3>${up.map(e => `<div class="dh" style="margin:12px 2px 6px"><h2 style="font-size:14px">${relDay(e.date)}</h2></div>${card(e)}`).join('')}</div>`;
+  view.innerHTML = h;
+  view.querySelectorAll('.mc').forEach(b => b.onclick = () => { focus = parse(b.dataset.k); setMode('day'); });
+}
+
+function render() {
+  const me = Me.get();
+  meline.innerHTML = `${avatar(me, 26)}<span>Hi <b>${esc(me)}</b> 👋</span><span class="st ${SYNC.state}" title="${esc(SYNC.msg)}">${SYNC.label}</span>`;
+  seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === mode));
+  const evs = Store.sorted();
+  ({ day: dayView, week: weekView, month: monthView })[mode](evs);
+  view.querySelectorAll('.tg button').forEach(b => b.onclick = () => { Store.vote(b.dataset.id, me, b.dataset.v); render(); });
+  view.querySelectorAll('.ed').forEach(b => b.onclick = () => openForm(Store.get(b.dataset.id), render));
+}
+function setMode(m) { mode = m; localStorage.setItem(VKEY, m); render(); window.scrollTo({ top: 0 }); }
+function step(dir) {
+  if (mode === 'day') focus = addDays(focus, dir);
+  else if (mode === 'week') focus = addDays(focus, 7 * dir);
+  else focus = new Date(focus.getFullYear(), focus.getMonth() + dir, 1);
+  render();
+}
+seg.querySelectorAll('button').forEach(b => b.onclick = () => setMode(b.dataset.v));
+prev.onclick = () => step(-1); next.onclick = () => step(1);
+tdy.onclick = () => { focus = new Date(); focus.setHours(0, 0, 0, 0); render(); };
+add.onclick = () => newAt(iso(mode === 'month' && iso(focus) < iso(new Date()) ? new Date() : focus));
+// Wischen nach links/rechts zum Blättern (Handy)
+let sx = null; document.addEventListener('touchstart', e => { if (e.target.closest('.onb')) { sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+let sy = null; document.addEventListener('touchend', e => { if (sx === null || document.querySelector('.modal-bg')) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 70 && Math.abs(dx) > 2 * Math.abs(dy)) step(dx < 0 ? 1 : -1); sx = null; });
+// ---------- Live-Sync (Firestore) ----------
+const SYNC = { state: 'local', label: 'Nur lokal', msg: 'Keine Firebase-Konfiguration: Daten bleiben auf diesem Gerät.' };
+function setSync(state, msg) {
+  SYNC.state = state; SYNC.msg = msg || '';
+  SYNC.label = { online: 'Live', offline: 'Offline', error: 'Fehler', connecting: 'Verbinde…' }[state] || 'Nur lokal';
+  if (state === 'error') console.error('[Sync]', msg);
+  render();
+}
+if (FIREBASE_CONFIG.apiKey && window.FirebaseSync) {
+  let CACHE = [];
+  const remote = FirebaseSync.start(FIREBASE_CONFIG, list => { CACHE = list; render(); }, setSync);
+  const fail = err => setSync('error', 'Speichern fehlgeschlagen: ' + (err.code || err.message));
+  const local = fn => { fn(); render(); };
+  Store.all = () => CACHE.map(e => ({ ...e, votes: { ...e.votes } }));
+  Store.save = () => {};
+  Store.upsert = ev => { local(() => { const i = CACHE.findIndex(x => x.id === ev.id); if (i >= 0) CACHE[i] = ev; else CACHE.push(ev); }); remote.upsert(ev).catch(fail); };
+  Store.remove = id => { local(() => { CACHE = CACHE.filter(e => e.id !== id); }); remote.remove(id).catch(fail); };
+  Store.vote = (id, who, v) => {
+    const ev = CACHE.find(e => e.id === id); if (!ev) return;
+    const nv = ev.votes[who] === v ? null : v;
+    local(() => { ev.votes = { ...ev.votes }; if (nv) ev.votes[who] = nv; else delete ev.votes[who]; });
+    remote.vote(id, who, nv).catch(fail);
+  };
+  SYNC.state = 'connecting'; SYNC.label = 'Verbinde…';
+}
+
+// Einmalige Auswahl beim ersten Start, danach fest
+function onboarding() {
+  let pick = null; const o = document.createElement('div'); o.className = 'onb';
+  o.innerHTML = `<div class="box"><h1>Willkommen in unserem Kalender!</h1><p>Wer bist du? Das wählst du nur einmal aus.</p>
+    <div class="pick">${FRIENDS.map(f => `<button data-n="${f.name}">${avatar(f.name, 34)}${f.name}</button>`).join('')}</div>
+    <button class="go" disabled>Los geht's</button><small>Kann danach nicht mehr geändert werden.</small></div>`;
+  document.body.appendChild(o);
+  const go = o.querySelector('.go');
+  o.querySelectorAll('.pick button').forEach(b => b.onclick = () => {
+    pick = b.dataset.n;
+    o.querySelectorAll('.pick button').forEach(x => { x.classList.toggle('sel', x === b); x.style.background = x === b ? PASTEL[x.dataset.n] : '#fff'; });
+    go.disabled = false; go.textContent = `Ich bin ${pick} – los geht's`;
+  });
+  go.onclick = () => { if (!pick) return; Me.set(pick); o.remove(); render(); };
+}
+if (!localStorage.getItem(ME_KEY)) onboarding();
+render();
+</script></body></html>
