@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Schlüssel erzeugen</title>
+<style>body{font-family:system-ui,sans-serif;background:#FFF6E9;max-width:640px;margin:0 auto;padding:24px;color:#1A1A1A}
+h1{margin-top:0}label{display:block;font-weight:800;margin:18px 0 6px}
+textarea{width:100%;box-sizing:border-box;font:14px ui-monospace,monospace;border:2.5px solid #1A1A1A;border-radius:12px;padding:10px;background:#fff}
+button{border:2.5px solid #1A1A1A;border-radius:12px;padding:10px 16px;font-weight:800;font-size:15px;background:#3DDC84;cursor:pointer;box-shadow:3px 3px 0 #1A1A1A}
+p{line-height:1.45}.warn{background:#FFD3CC;border:2px solid #1A1A1A;border-radius:12px;padding:10px 12px}</style></head><body>
+<h1>Push-Schlüssel erzeugen</h1>
+<p>Diese Seite erzeugt ein Schlüsselpaar <b>nur hier in deinem Browser</b>. Nichts wird irgendwohin geschickt oder gespeichert.</p>
+<button id="go">Schlüssel erzeugen</button>
+<label>1. Privater Schlüssel → als GitHub-Secret <code>VAPID_PRIVATE_KEY</code> eintragen</label>
+<textarea id="priv" rows="2" readonly></textarea>
+<label>2. Öffentlicher Schlüssel → an Claude schicken</label>
+<textarea id="pub" rows="3" readonly></textarea>
+<p class="warn">Den privaten Schlüssel niemandem schicken, auch nicht in den Chat. Nach dem Eintragen diese Seite einfach schließen.</p>
+<script>
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+go.onclick = async () => {
+  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  pub.value = b64u(await crypto.subtle.exportKey('raw', kp.publicKey));
+  priv.value = (await crypto.subtle.exportKey('jwk', kp.privateKey)).d;
+};
+</script></body></html>

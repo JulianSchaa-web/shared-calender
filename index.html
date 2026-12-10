@@ -414,6 +414,8 @@ const Notify = {
       if (!this.supported() || Notification.permission !== 'granted' || !window.REMOTE || !('PushManager' in window)) return;
       const reg = await navigator.serviceWorker.ready;
       let sub = await reg.pushManager.getSubscription();
+      // Schlüssel geändert? Dann alte Anmeldung verwerfen und neu anmelden
+      if (sub && localStorage.getItem('skal_vapid') !== this.VAPID) { await sub.unsubscribe().catch(() => {}); sub = null; }
       if (!sub) {
         const k = atob(this.VAPID.replace(/-/g, '+').replace(/_/g, '/')); const key = Uint8Array.from(k, c => c.charCodeAt(0));
         sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
@@ -421,6 +423,7 @@ const Notify = {
       const json = JSON.stringify(sub.toJSON());
       const id = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sub.endpoint)))).slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
       await window.REMOTE.saveSub(id, { who: Me.get(), sub: json });
+      localStorage.setItem('skal_vapid', this.VAPID);
     } catch (e) { console.warn('[Push] Anmeldung fehlgeschlagen:', e); }
   },
   check(list) {
