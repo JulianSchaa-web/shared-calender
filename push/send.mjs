@@ -5,7 +5,7 @@ import * as webpush from 'web-push';
 
 const PROJECT = 'shared-calender-e0807';
 const API_KEY = 'AIzaSyDKJ_kKpQvQVBhQ5_wpIjgdFP2EmqY6LE4';
-const VAPID_PUBLIC = 'BHiFST5K_oO-esY6wHHbxLB4dr5dxHV17P2C6rBeWU3L3dRIlIumDpvnm9ZmQ1saEhtlFwkAAkYU-56SJIAUoAE';
+const VAPID_PUBLIC = 'BO7_styPVJnqoXzhang3pnk8bEXkJgoMVV2ysFyiH-2OkSQMePM0oWY-cSllcXFLts1UQ56Kx7l85vXMEXOqCU8';
 const VAPID_PRIVATE = process.env.VAPID_PRIVATE_KEY;
 if (!VAPID_PRIVATE) { console.error('Secret VAPID_PRIVATE_KEY fehlt.'); process.exit(1); }
 webpush.setVapidDetails('https://julianschaa-web.github.io/shared-calender/', VAPID_PUBLIC, VAPID_PRIVATE);
