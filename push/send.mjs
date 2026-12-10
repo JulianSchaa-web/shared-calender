@@ -1,7 +1,7 @@
 // Läuft per GitHub Actions alle paar Minuten: sucht neu eingetragene Termine
 // im Verlauf (Firestore "log") und schickt eine Push-Nachricht an alle Handys
 // außer an die Person, die den Termin eingetragen hat.
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 
 const PROJECT = 'shared-calender-e0807';
 const API_KEY = 'AIzaSyDKJ_kKpQvQVBhQ5_wpIjgdFP2EmqY6LE4';
